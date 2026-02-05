@@ -17,7 +17,6 @@ inline char* toBGIChar(const string& s) {
 }
 
 
-
 // ============================================================
 // THEME COLORS (New Palette: Charcoal Black, Electric Green, Grays, Off-White)
 // ============================================================
@@ -1618,222 +1617,93 @@ void drawSettingsMenu() {
 
         else if (choice == 2) {
             // Change Amenity Prices
-            drawBackground();
-            
-            settextstyle(DEFAULT_FONT, HORIZ_DIR, FONT_TITLE);
-            setcolor(THEME_TEXT);
-            outtextxy(margin_x, max_y * 0.05, toBGIChar("--- Change Amenity Prices ---"));
-            
-            settextstyle(DEFAULT_FONT, HORIZ_DIR, FONT_BODY);
-            setcolor(THEME_ACCENT);
-            outtextxy(margin_x, max_y * 0.90, toBGIChar("Press ESC to cancel any input"));
-            
-            setcolor(THEME_TEXT);
-            
             string ac_str_val = to_string((int)g_ac_price_per_day);
             string bath_str_val = to_string((int)g_bathroom_price_per_day);
             string balc_str_val = to_string((int)g_balcony_price_per_day);
             string pool_str_val = to_string((int)g_swimming_pool_price_per_day);
 
-            InputField ac_field = {margin_x, (int)(max_y * 0.20), (int)(max_x * 0.25), (int)(max_y * 0.05), &ac_str_val, "Enter new AC Price (Rs/day):", true, 0};
-            InputField bath_field = {margin_x, (int)(max_y * 0.35), (int)(max_x * 0.25), (int)(max_y * 0.05), &bath_str_val, "Enter new Attached Bathroom Price (Rs/day):", true, 1};
-            InputField balc_field = {margin_x, (int)(max_y * 0.50), (int)(max_x * 0.25), (int)(max_y * 0.05), &balc_str_val, "Enter new Balcony Price (Rs/day):", true, 2};
-            InputField pool_field = {margin_x, (int)(max_y * 0.65), (int)(max_x * 0.25), (int)(max_y * 0.05), &pool_str_val, "Enter new Swimming Pool Price (Rs/day):", true, 3};
+            vector<InputField> amenity_fields;
+            amenity_fields.push_back({margin_x, (int)(max_y * 0.20), (int)(max_x * 0.25), (int)(max_y * 0.05), &ac_str_val, "Enter new AC Price (Rs/day):", true, 0});
+            amenity_fields.push_back({margin_x, (int)(max_y * 0.35), (int)(max_x * 0.25), (int)(max_y * 0.05), &bath_str_val, "Enter new Attached Bathroom Price (Rs/day):", true, 1});
+            amenity_fields.push_back({margin_x, (int)(max_y * 0.50), (int)(max_x * 0.25), (int)(max_y * 0.05), &balc_str_val, "Enter new Balcony Price (Rs/day):", true, 2});
+            amenity_fields.push_back({margin_x, (int)(max_y * 0.65), (int)(max_x * 0.25), (int)(max_y * 0.05), &pool_str_val, "Enter new Swimming Pool Price (Rs/day):", true, 3});
 
-            vector<InputField> amenity_fields = {ac_field, bath_field, balc_field, pool_field};
-            int current_input_field = 0;
+            stringstream ss_subtitle;
+            ss_subtitle << "Current: AC=" << g_ac_price_per_day << ", Bath=" << g_bathroom_price_per_day << ", Balc=" << g_balcony_price_per_day << ", Pool=" << g_swimming_pool_price_per_day;
 
-            while(current_input_field < (int)amenity_fields.size()) {
-                drawBackground();
-                settextstyle(DEFAULT_FONT, HORIZ_DIR, FONT_TITLE);
-                setcolor(THEME_TEXT);
-                outtextxy(margin_x, max_y * 0.05, toBGIChar("--- Change Amenity Prices ---"));
-                settextstyle(DEFAULT_FONT, HORIZ_DIR, FONT_BODY);
-                setcolor(THEME_ACCENT);
-                outtextxy(margin_x, max_y * 0.90, toBGIChar("Press ESC to cancel any input"));
-                setcolor(THEME_TEXT);
-
-                for(size_t i=0; i<amenity_fields.size(); ++i) {
-                    drawInputField(amenity_fields[i], (int)i == current_input_field);
-                }
-                flip();
-
-                bool go_back_input = false, clicked_outside_input = false;
-                int click_x_input = 0, click_y_input = 0;
-                string input_res = inputBoxEnhanced(amenity_fields[current_input_field].x, amenity_fields[current_input_field].y, amenity_fields[current_input_field].w, amenity_fields[current_input_field].h, go_back_input, clicked_outside_input, click_x_input, click_y_input);
+            if (editMultipleFields(amenity_fields, "--- Change Amenity Prices ---", ss_subtitle.str())) {
+                if (!ac_str_val.empty()) { double val; stringstream ss(ac_str_val); if (ss >> val && val >= 0) g_ac_price_per_day = val; }
+                if (!bath_str_val.empty()) { double val; stringstream ss(bath_str_val); if (ss >> val && val >= 0) g_bathroom_price_per_day = val; }
+                if (!balc_str_val.empty()) { double val; stringstream ss(balc_str_val); if (ss >> val && val >= 0) g_balcony_price_per_day = val; }
+                if (!pool_str_val.empty()) { double val; stringstream ss(pool_str_val); if (ss >> val && val >= 0) g_swimming_pool_price_per_day = val; }
                 
-                if (go_back_input) {
-                    if (current_input_field == 0) break;
-                    current_input_field--;
-                    continue;
-                }
-                if (clicked_outside_input) {
-                    bool found_field = false;
-                    for(size_t i=0; i<amenity_fields.size(); ++i) {
-                        if (isMouseInRect(click_x_input, click_y_input, amenity_fields[i].x, amenity_fields[i].y, amenity_fields[i].w, amenity_fields[i].h)) {
-                            current_input_field = i;
-                            found_field = true;
-                            break;
-                        }
-                    }
-                    if (!found_field) break;
-                    continue;
-                }
-
-                *amenity_fields[current_input_field].value_ptr = input_res;
-                if (!input_res.empty()) amenity_fields[current_input_field].is_filled = true;
-                current_input_field++;
+                drawBackground();
+                setcolor(GREEN);
+                settextstyle(DEFAULT_FONT, HORIZ_DIR, FONT_BODY);
+                outtextxy(margin_x, max_y * 0.78, toBGIChar("Amenity prices updated successfully!"));
+                flip();
+                delay(1500);
             }
-
-            if (!ac_str_val.empty()) { double val; stringstream ss(ac_str_val); if (ss >> val && val >= 0) g_ac_price_per_day = val; }
-            if (!bath_str_val.empty()) { double val; stringstream ss(bath_str_val); if (ss >> val && val >= 0) g_bathroom_price_per_day = val; }
-            if (!balc_str_val.empty()) { double val; stringstream ss(balc_str_val); if (ss >> val && val >= 0) g_balcony_price_per_day = val; }
-            if (!pool_str_val.empty()) { double val; stringstream ss(pool_str_val); if (ss >> val && val >= 0) g_swimming_pool_price_per_day = val; }
-            
-            drawBackground();
-            setcolor(GREEN);
-            settextstyle(DEFAULT_FONT, HORIZ_DIR, FONT_BODY);
-            outtextxy(margin_x, max_y * 0.78, toBGIChar("Amenity prices updated successfully!"));
-            flip();
-            delay(1500);
             choice = 0; // Reset choice loop
             continue;
         }
         else if (choice == 3) {
             // Change Meal Price
-            drawBackground();
+            string meal_str_val = to_string((int)g_meal_cost_per_day);
             
-            settextstyle(DEFAULT_FONT, HORIZ_DIR, FONT_TITLE);
-            setcolor(THEME_TEXT);
-            outtextxy(margin_x, max_y * 0.10, toBGIChar("--- Change Meal Price ---"));
-            
-            settextstyle(DEFAULT_FONT, HORIZ_DIR, FONT_BODY);
-            setcolor(THEME_TEXT);
-            
+            vector<InputField> meal_fields;
+            meal_fields.push_back({margin_x, (int)(max_y * 0.45), (int)(max_x * 0.3), (int)(max_y * 0.07), &meal_str_val, "Enter new Meal Price (Rs/day):", true, 0});
+
             stringstream ss_cur;
             ss_cur << "Current Meal Price: Rs " << g_meal_cost_per_day << "/day";
-            outtextxy(margin_x, max_y * 0.25, toBGIChar(ss_cur.str()));
-            
-            string meal_str_val = to_string((int)g_meal_cost_per_day);
-            InputField meal_price_field = {margin_x, (int)(max_y * 0.45), (int)(max_x * 0.3), (int)(max_y * 0.07), &meal_str_val, "Enter new Meal Price (Rs/day):", true, 0};
 
-            drawInputField(meal_price_field, true);
-            flip();
-
-            bool go_back_input = false, clicked_outside_input = false;
-            int click_x_input = 0, click_y_input = 0;
-            string meal_str = inputBoxEnhanced(meal_price_field.x, meal_price_field.y, meal_price_field.w, meal_price_field.h, go_back_input, clicked_outside_input, click_x_input, click_y_input);
-            
-            if (go_back_input || (clicked_outside_input && !isMouseInRect(click_x_input, click_y_input, meal_price_field.x, meal_price_field.y, meal_price_field.w, meal_price_field.h))) {
-                 choice = 0; continue; // Exit to settings menu
-            }
-
-            if (!meal_str.empty()) {
-                double val;
-                stringstream ss(meal_str);
-                if (ss >> val && val >= 0) {
-                    g_meal_cost_per_day = val;
-                    drawBackground();
-                    setcolor(GREEN);
-                    settextstyle(DEFAULT_FONT, HORIZ_DIR, FONT_BODY);
-                    outtextxy(margin_x, max_y * 0.60, toBGIChar("Meal price updated successfully!"));
-                    flip();
+            if (editMultipleFields(meal_fields, "--- Change Meal Price ---", ss_cur.str())) {
+                if (!meal_str_val.empty()) {
+                    double val;
+                    stringstream ss(meal_str_val);
+                    if (ss >> val && val >= 0) {
+                        g_meal_cost_per_day = val;
+                        drawBackground();
+                        setcolor(GREEN);
+                        settextstyle(DEFAULT_FONT, HORIZ_DIR, FONT_BODY);
+                        outtextxy(margin_x, max_y * 0.60, toBGIChar("Meal price updated successfully!"));
+                        flip();
+                        delay(1500);
+                    }
                 }
             }
-            delay(1500);
             choice = 0;
             continue;
         }
         else if (choice == 4) {
             // Change Number of Rooms
-            drawBackground();
-            
-            settextstyle(DEFAULT_FONT, HORIZ_DIR, FONT_TITLE);
-            setcolor(THEME_TEXT);
-            outtextxy(margin_x, max_y * 0.05, toBGIChar("--- Change Number of Rooms ---"));
-            
-            settextstyle(DEFAULT_FONT, HORIZ_DIR, FONT_BODY);
-            setcolor(COLOR(200, 0, 0));
-            outtextxy(margin_x, max_y * 0.12, toBGIChar("WARNING: This will reset all room assignments!"));
-            
-            setcolor(THEME_ACCENT);
-            outtextxy(margin_x, max_y * 0.88, toBGIChar("Press ESC to cancel"));
-            
-            setcolor(THEME_TEXT);
-            
-            stringstream ss_cur;
-            ss_cur << "Current: Single=" << g_single_room_count << ", Double=" << g_double_room_count << ", Suite=" << g_suite_room_count;
-            outtextxy(margin_x, max_y * 0.18, toBGIChar(ss_cur.str()));
-            
             string single_count_val = to_string(g_single_room_count);
             string double_count_val = to_string(g_double_room_count);
             string suite_count_val = to_string(g_suite_room_count);
 
-            InputField single_count_field = {margin_x, (int)(max_y * 0.33), (int)(max_x * 0.2), (int)(max_y * 0.05), &single_count_val, "Enter number of Single Rooms:", true, 0};
-            InputField double_count_field = {margin_x, (int)(max_y * 0.48), (int)(max_x * 0.2), (int)(max_y * 0.05), &double_count_val, "Enter number of Double Rooms:", true, 1};
-            InputField suite_count_field = {margin_x, (int)(max_y * 0.63), (int)(max_x * 0.2), (int)(max_y * 0.05), &suite_count_val, "Enter number of Suite Rooms:", true, 2};
+            vector<InputField> count_fields;
+            count_fields.push_back({margin_x, (int)(max_y * 0.33), (int)(max_x * 0.2), (int)(max_y * 0.05), &single_count_val, "Enter number of Single Rooms:", true, 0});
+            count_fields.push_back({margin_x, (int)(max_y * 0.48), (int)(max_x * 0.2), (int)(max_y * 0.05), &double_count_val, "Enter number of Double Rooms:", true, 1});
+            count_fields.push_back({margin_x, (int)(max_y * 0.63), (int)(max_x * 0.2), (int)(max_y * 0.05), &suite_count_val, "Enter number of Suite Rooms:", true, 2});
 
-            vector<InputField> count_fields = {single_count_field, double_count_field, suite_count_field};
-            int current_input_field = 0;
+            stringstream ss_cur;
+            ss_cur << "Current: Single=" << g_single_room_count << ", Double=" << g_double_room_count << ", Suite=" << g_suite_room_count << " (WARNING: Resets Assignments!)";
 
-            while(current_input_field < (int)count_fields.size()) {
-                drawBackground();
-                settextstyle(DEFAULT_FONT, HORIZ_DIR, FONT_TITLE);
-                setcolor(THEME_TEXT);
-                outtextxy(margin_x, max_y * 0.05, toBGIChar("--- Change Number of Rooms ---"));
-                settextstyle(DEFAULT_FONT, HORIZ_DIR, FONT_BODY);
-                setcolor(COLOR(200, 0, 0));
-                outtextxy(margin_x, max_y * 0.12, toBGIChar("WARNING: This will reset all room assignments!"));
-                setcolor(THEME_ACCENT);
-                outtextxy(margin_x, max_y * 0.88, toBGIChar("Press ESC to cancel"));
-                setcolor(THEME_TEXT);
-                outtextxy(margin_x, max_y * 0.18, toBGIChar(ss_cur.str()));
-
-                for(size_t i=0; i<count_fields.size(); ++i) {
-                    drawInputField(count_fields[i], (int)i == current_input_field);
-                }
-                flip();
-
-                bool go_back_input = false, clicked_outside_input = false;
-                int click_x_input = 0, click_y_input = 0;
-                string input_res = inputBoxEnhanced(count_fields[current_input_field].x, count_fields[current_input_field].y, count_fields[current_input_field].w, count_fields[current_input_field].h, go_back_input, clicked_outside_input, click_x_input, click_y_input);
+            if (editMultipleFields(count_fields, "--- Change Number of Rooms ---", ss_cur.str())) {
+                if (!single_count_val.empty()) { int val; stringstream ss(single_count_val); if (ss >> val && val > 0 && val <= 50) g_single_room_count = val; }
+                if (!double_count_val.empty()) { int val; stringstream ss(double_count_val); if (ss >> val && val > 0 && val <= 50) g_double_room_count = val; }
+                if (!suite_count_val.empty()) { int val; stringstream ss(suite_count_val); if (ss >> val && val > 0 && val <= 50) g_suite_room_count = val; }
                 
-                if (go_back_input) {
-                    if (current_input_field == 0) break;
-                    current_input_field--;
-                    continue;
-                }
-                if (clicked_outside_input) {
-                    bool found_field = false;
-                    for(size_t i=0; i<count_fields.size(); ++i) {
-                        if (isMouseInRect(click_x_input, click_y_input, count_fields[i].x, count_fields[i].y, count_fields[i].w, count_fields[i].h)) {
-                            current_input_field = i;
-                            found_field = true;
-                            break;
-                        }
-                    }
-                    if (!found_field) break;
-                    continue;
-                }
-
-                *count_fields[current_input_field].value_ptr = input_res;
-                if (!input_res.empty()) count_fields[current_input_field].is_filled = true;
-                current_input_field++;
+                // Reinitialize rooms
+                initializeRooms();
+                
+                drawBackground();
+                setcolor(GREEN);
+                settextstyle(DEFAULT_FONT, HORIZ_DIR, FONT_BODY);
+                outtextxy(margin_x, max_y * 0.75, toBGIChar("Room configuration updated successfully!"));
+                flip();
+                delay(1500);
             }
-
-            if (!single_count_val.empty()) { int val; stringstream ss(single_count_val); if (ss >> val && val > 0 && val <= 50) g_single_room_count = val; }
-            if (!double_count_val.empty()) { int val; stringstream ss(double_count_val); if (ss >> val && val > 0 && val <= 50) g_double_room_count = val; }
-            if (!suite_count_val.empty()) { int val; stringstream ss(suite_count_val); if (ss >> val && val > 0 && val <= 50) g_suite_room_count = val; }
-            
-            // Reinitialize rooms
-            initializeRooms();
-            
-            drawBackground();
-            setcolor(GREEN);
-            settextstyle(DEFAULT_FONT, HORIZ_DIR, FONT_BODY);
-            outtextxy(margin_x, max_y * 0.75, toBGIChar("Room configuration updated successfully!"));
-            flip();
-            delay(1500);
             choice = 0;
             continue;
         }
